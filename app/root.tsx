@@ -27,7 +27,8 @@ import '@fontsource/dm-mono/500.css';
 import './app.css';
 
 export const links: Route.LinksFunction = () => [
-  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'icon', href: '/favicon.png?v=timeline', type: 'image/png', sizes: '64x64' },
+  { rel: 'icon', href: '/favicon.svg?v=timeline', type: 'image/svg+xml' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
   { rel: 'manifest', href: '/manifest.webmanifest' },
 ];
