@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import type { Route } from './+types/about';
 import { seo } from '~/lib/seo';
-import { STATUS_HINT, STATUS_LABEL, STATUS_ORDER } from '~/lib/format';
+import { CASE_STAGES, STATUS_HINT, STATUS_LABEL } from '~/lib/format';
 import { Badge, PageHeader, buttonClass } from '~/components/ui';
 
 export const meta: Route.MetaFunction = () =>
@@ -68,7 +68,7 @@ export default function About() {
           <Section id="tahap" n="02" title="Lima tahap yang kami pakai">
             <p>Setiap kasus ditempatkan pada salah satu dari lima tahap berikut. Gugatan perdata dapat melompati penyidikan dan penuntutan.</p>
             <ol className="my-6 divide-y divide-line overflow-hidden rounded-2xl border border-line text-sm leading-normal">
-              {STATUS_ORDER.map((s, i) => (
+              {CASE_STAGES.HUKUM.map((s, i) => (
                 <li key={s} className="flex gap-3 px-4 py-3 sm:gap-4">
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-xs font-medium text-ink num">
                     {i + 1}

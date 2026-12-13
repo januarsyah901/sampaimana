@@ -27,7 +27,7 @@ export interface Overview {
 export interface AdminCaseRow {
   id: string;
   slug: string;
-  caseNumber: string;
+  caseNumber: string | null;
   title: string;
   currentStatus: CaseStatus;
   isActive: boolean;
@@ -44,7 +44,7 @@ export interface AdminCaseRow {
 export type AttentionReason = 'OVERDUE' | 'STALE' | 'DUE_SOON';
 
 export interface AttentionItem {
-  case: { id: string; slug: string; title: string; caseNumber: string; currentStatus: CaseStatus };
+  case: { id: string; slug: string; title: string; caseNumber: string | null; currentStatus: CaseStatus };
   stage: { id: string; stageType: CaseStatus; startedAt: string; dueAt: string | null } | null;
   days: number;
 }
@@ -69,9 +69,12 @@ export interface AdminStage extends Omit<Stage, 'article'> {
 }
 
 export interface AdminCase {
+  relatedCases?: { slug: string; title: string }[];
+  relatedFrom?: { slug: string; title: string }[];
+  caseType: import('~/lib/types').CaseType;
   id: string;
   slug: string;
-  caseNumber: string;
+  caseNumber: string | null;
   title: string;
   summary: string | null;
   description: string;

@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Field, Input, Select, Textarea } from '~/components/ui';
 import { ApiError } from '~/lib/api';
-import { STATUS_HINT, STATUS_LABEL, STATUS_ORDER, cx, toInputDate } from '~/lib/format';
-import type { CaseStatus, Category, Defendant, WithSippUrl } from '~/lib/types';
+import { CASE_STAGES, CASE_TYPE_LABEL, STATUS_HINT, STATUS_LABEL, cx, toInputDate } from '~/lib/format';
+import type { CaseStatus, CaseType, Category, Defendant, WithSippUrl } from '~/lib/types';
 import { FormCard, type AdminCase } from './shared';
 
 export interface CasePayload {
+  caseType: CaseType;
+  relatedSlugs?: string[];
   caseNumber: string;
   title: string;
   summary: string;
@@ -25,9 +27,11 @@ export interface CasePayload {
 
 const SUMMARY_MAX = 280;
 
-type FormState = Omit<CasePayload, 'sippUrl'> & { sippUrl: string };
+type FormState = Omit<CasePayload, 'sippUrl'> & { sippUrl: string; relatedCaseInput: string };
 
 const fromCase = (c?: AdminCase & WithSippUrl): FormState => ({
+  caseType: c?.caseType ?? 'HUKUM',
+  relatedCaseInput: c?.relatedCases?.map((item) => item.slug).join('\n') ?? '',
   caseNumber: c?.caseNumber ?? '',
   title: c?.title ?? '',
   summary: c?.summary ?? '',
@@ -77,8 +81,10 @@ export function CaseForm({
     }
     setBusy(true);
     try {
+      const { relatedCaseInput, ...fields } = form;
       await onSubmit({
-        ...form,
+        ...fields,
+        relatedSlugs: relatedCaseInput.split(/[\n,]+/).map((slug) => slug.trim()).filter(Boolean),
         // Empty clears the link on update (API treats null as "clear"); on create it simply stores nothing.
         sippUrl: form.sippUrl.trim() || null,
         defendants: form.defendants.filter((d) => d.name.trim() || d.role.trim()),
@@ -104,12 +110,23 @@ export function CaseForm({
         </Alert>
       )}
 
-      <FormCard disabled={readOnly} title="Identitas perkara" description="Judul, nomor, kategori, dan uraian yang tampil di halaman publik.">
+      <FormCard disabled={readOnly} title="Identitas kasus" description="Judul, nomor, kategori, dan uraian yang tampil di halaman publik.">
         <div className="grid gap-5 md:grid-cols-2">
+          <Field label="Jenis kasus" htmlFor="cf-type">
+            <Select id="cf-type" value={form.caseType} disabled={isEdit} onChange={(event) => {
+              const caseType = event.target.value as CaseType;
+              setForm((current) => ({ ...current, caseType, currentStatus: CASE_STAGES[caseType][0] }));
+            }}>
+              {Object.entries(CASE_TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Kasus terkait" optional htmlFor="cf-related" hint="Masukkan slug dari URL /kasus/slug, satu per baris." className="md:col-span-2">
+            <Textarea id="cf-related" rows={2} value={form.relatedCaseInput} onChange={(e) => set('relatedCaseInput', e.target.value)} />
+          </Field>
           <Field label="Judul kasus" error={errors.title} htmlFor="cf-title" className="md:col-span-2">
             <Input id="cf-title" value={form.title} onChange={(e) => set('title', e.target.value)} invalid={!!errors.title} required />
           </Field>
-          <Field label="Nomor perkara" hint="Nomor register pengadilan atau laporan polisi." error={errors.caseNumber} htmlFor="cf-number">
+          <Field label="Nomor perkara" optional={form.caseType !== 'HUKUM'} hint="Nomor register pengadilan atau laporan polisi." error={errors.caseNumber} htmlFor="cf-number">
             <Input
               id="cf-number"
               className="font-mono"
@@ -165,7 +182,7 @@ export function CaseForm({
             hint={isEdit ? 'Lebih baik tambah tahapan di linimasa; status ikut berubah otomatis.' : STATUS_HINT[form.currentStatus]}
           >
             <Select id="cf-status" value={form.currentStatus} onChange={(e) => set('currentStatus', e.target.value as CaseStatus)}>
-              {STATUS_ORDER.map((s) => (
+              {CASE_STAGES[form.caseType].filter((status) => status !== 'UPAYA_HUKUM' || initial?.currentStatus === status).map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABEL[s]}
                 </option>
@@ -186,16 +203,16 @@ export function CaseForm({
               <Textarea id="cf-reason" rows={2} value={form.reason} onChange={(e) => set('reason', e.target.value)} invalid={!!errors.reason} />
             </Field>
           )}
-          <Field label="Lembaga penegak hukum" optional htmlFor="cf-inst" hint="Mis. KPK, Kejaksaan Agung, Polda Jawa Barat">
+          <Field label="Lembaga terkait" optional htmlFor="cf-inst">
             <Input id="cf-inst" value={form.institution} onChange={(e) => set('institution', e.target.value)} />
           </Field>
-          <Field label="Pengadilan" optional htmlFor="cf-court">
+          {form.caseType === 'HUKUM' && <Field label="Pengadilan" optional htmlFor="cf-court">
             <Input id="cf-court" value={form.court} onChange={(e) => set('court', e.target.value)} />
-          </Field>
+          </Field>}
           <Field label="Wilayah" optional htmlFor="cf-region">
             <Input id="cf-region" value={form.region} onChange={(e) => set('region', e.target.value)} />
           </Field>
-          <Field
+          {form.caseType === 'HUKUM' && <Field
             label="Tautan SIPP"
             optional
             htmlFor="cf-sipp"
@@ -211,7 +228,7 @@ export function CaseForm({
               onChange={(e) => set('sippUrl', e.target.value)}
               invalid={!!errors.sippUrl}
             />
-          </Field>
+          </Field>}
         </div>
       </FormCard>
 

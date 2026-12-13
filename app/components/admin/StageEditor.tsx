@@ -5,7 +5,9 @@ import { ApiError } from '~/lib/api';
 import {
   STAGE_STATUS_LABEL,
   STATUS_LABEL,
-  STATUS_ORDER,
+  CASE_STAGES,
+  APPEAL_LABEL,
+  stageLabel,
   cx,
   daysBetween,
   fmtDate,
@@ -13,11 +15,13 @@ import {
   toInputDate,
 } from '~/lib/format';
 import { api } from '~/lib/session';
-import type { CaseStatus, StageStatus } from '~/lib/types';
+import type { AppealStatus, AppealType, CaseStatus, CaseType, StageStatus } from '~/lib/types';
 import { ConfirmDialog, dialogFooterClass, paragraphs, type AdminStage } from './shared';
 
 interface StageForm {
   stageType: CaseStatus;
+  appealType: AppealType;
+  appealStatus: AppealStatus;
   status: StageStatus;
   title: string;
   summary: string;
@@ -27,10 +31,12 @@ interface StageForm {
   reason: string;
 }
 
-const emptyStage = (after?: CaseStatus): StageForm => {
-  const nextIndex = after ? Math.min(STATUS_ORDER.indexOf(after) + 1, STATUS_ORDER.length - 1) : 0;
+const emptyStage = (order: CaseStatus[], after: CaseStatus): StageForm => {
+  const nextIndex = after ? Math.min(order.indexOf(after) + 1, order.length - 1) : 0;
   return {
-    stageType: STATUS_ORDER[nextIndex],
+    stageType: order[nextIndex],
+    appealType: 'BANDING',
+    appealStatus: 'DIAJUKAN',
     status: 'AKTIF',
     title: '',
     summary: '',
@@ -43,6 +49,8 @@ const emptyStage = (after?: CaseStatus): StageForm => {
 
 const fromStage = (s: AdminStage): StageForm => ({
   stageType: s.stageType,
+  appealType: s.appealType ?? 'BANDING',
+  appealStatus: s.appealStatus ?? 'DIAJUKAN',
   status: s.status,
   title: s.title ?? '',
   summary: s.summary ?? '',
@@ -58,6 +66,7 @@ function StageDialog({
   caseId,
   stage,
   currentStatus,
+  caseType,
   onSaved,
 }: {
   open: boolean;
@@ -65,9 +74,11 @@ function StageDialog({
   caseId: string;
   stage: AdminStage | null;
   currentStatus: CaseStatus;
+  caseType: CaseType;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState<StageForm>(() => (stage ? fromStage(stage) : emptyStage(currentStatus)));
+  const order = CASE_STAGES[caseType];
+  const [form, setForm] = useState<StageForm>(() => (stage ? fromStage(stage) : emptyStage(order, currentStatus)));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,6 +93,8 @@ function StageDialog({
     setFormError(null);
     const body = {
       ...form,
+      appealType: form.stageType === 'UPAYA_HUKUM' ? form.appealType : null,
+      appealStatus: form.stageType === 'UPAYA_HUKUM' ? form.appealStatus : null,
       title: form.title.trim(),
       summary: form.summary.trim(),
       reason: form.reason.trim() || undefined,
@@ -109,7 +122,7 @@ function StageDialog({
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tahap" htmlFor="sd-type">
             <Select id="sd-type" value={form.stageType} onChange={(e) => set('stageType', e.target.value as CaseStatus)}>
-              {STATUS_ORDER.map((s) => (
+              {order.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABEL[s]}
                 </option>
@@ -125,6 +138,19 @@ function StageDialog({
               ))}
             </Select>
           </Field>
+          {form.stageType === 'UPAYA_HUKUM' && <>
+            <Field label="Jenis upaya hukum" htmlFor="sd-appeal">
+              <Select id="sd-appeal" value={form.appealType} onChange={(e) => set('appealType', e.target.value as AppealType)}>
+                {Object.entries(APPEAL_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Perkembangan upaya hukum" htmlFor="sd-appeal-status">
+              <Select id="sd-appeal-status" value={form.appealStatus} onChange={(e) => set('appealStatus', e.target.value as AppealStatus)}>
+                <option value="DIAJUKAN">Diajukan</option>
+                <option value="DIPUTUS">Diputus</option>
+              </Select>
+            </Field>
+          </>}
           <Field label="Judul peristiwa" optional htmlFor="sd-title" error={errors.title} className="sm:col-span-2" hint="Mis. “Berkas dinyatakan lengkap (P-21)”, “Sidang perdana”.">
             <Input id="sd-title" value={form.title} onChange={(e) => set('title', e.target.value)} />
           </Field>
@@ -313,12 +339,14 @@ export function StageEditor({
   caseId,
   stages,
   currentStatus,
+  caseType,
   editable,
   onChanged,
 }: {
   caseId: string;
   stages: AdminStage[];
   currentStatus: CaseStatus;
+  caseType: CaseType;
   editable: boolean;
   onChanged: () => void;
 }) {
@@ -367,7 +395,7 @@ export function StageEditor({
               <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-ink">{STATUS_LABEL[s.stageType]}</span>
+                    <span className="font-medium text-ink">{stageLabel(s)}</span>
                     <Badge tone={s.status === 'AKTIF' ? 'ink' : s.status === 'SELESAI' ? 'neutral' : 'outline'}>
                       {STAGE_STATUS_LABEL[s.status]}
                     </Badge>
@@ -431,6 +459,7 @@ export function StageEditor({
           caseId={caseId}
           stage={editing === 'new' ? null : editing}
           currentStatus={currentStatus}
+          caseType={caseType}
           onSaved={onChanged}
         />
       )}

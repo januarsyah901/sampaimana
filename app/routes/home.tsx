@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Database, Search, Send, Timer } from 'lucide-
 import type { Route } from './+types/home';
 import { publicGet } from '~/lib/api';
 import { seo } from '~/lib/seo';
-import { STATUS_HINT, STATUS_LABEL, STATUS_ORDER, cx, fmtDuration, fmtNum } from '~/lib/format';
+import { STATUS_HINT, STATUS_LABEL, CASE_STAGES, CASE_TYPE_LABEL, cx, fmtDuration, fmtNum } from '~/lib/format';
 import type { CaseListItem, Category, Stats } from '~/lib/types';
 import { CaseCard } from '~/components/CaseCard';
 import { Badge, CardHeader, LinkButton, RelTime, SectionHeading, buttonClass } from '~/components/ui';
@@ -29,7 +29,7 @@ const WHY = [
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { stats, cases, categories } = loaderData;
-  const max = Math.max(1, ...STATUS_ORDER.map((s) => stats.byStatus[s]));
+  const max = Math.max(1, ...CASE_STAGES.HUKUM.map((s) => stats.byStatus[s]));
   const latest = stats.recentUpdates[0];
 
   return (
@@ -52,7 +52,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <ArrowRight className="size-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
               </Link>
             ) : (
-              <p className="eyebrow">Pelacak kasus hukum publik</p>
+              <p className="eyebrow">Pelacak kasus publik</p>
             )}
 
             <h1 className="mt-7 text-display font-semibold text-ink">
@@ -64,8 +64,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
           <div className="min-w-0 animate-rise [animation-delay:80ms] lg:pb-2">
             <p className="text-body-lg text-muted">
-              Banyak perkara besar ramai di awal, lalu hilang dari berita. Di sini setiap kasus dicatat tahap demi tahap, dari laporan
-              sampai putusan, dengan sumber yang bisa Anda periksa sendiri.
+              Ikuti perkembangan perkara hukum, penanganan bencana, dan situasi kesehatan publik. Setiap pembaruan
+              dilengkapi sumber yang bisa Anda periksa.
             </p>
             <Form
               action="/kasus"
@@ -132,14 +132,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <h2 id="posisi" className="text-subheading font-semibold text-ink">
                 Posisi kasus hari ini
               </h2>
-              <p className="mt-0.5 text-sm text-muted">Jumlah kasus di setiap tahap proses hukum</p>
+              <p className="mt-0.5 text-sm text-muted">Jumlah perkara di setiap tahap hukum</p>
             </div>
             <Badge tone="neutral" className="num">
-              {fmtNum(stats.totals.cases)} total
+              {fmtNum(CASE_STAGES.HUKUM.reduce((total, stage) => total + stats.byStatus[stage], 0))} perkara
             </Badge>
           </div>
-          <ol className="grid gap-px p-2 sm:grid-cols-5 sm:p-3">
-            {STATUS_ORDER.map((s, i) => {
+          <ol className="grid gap-px p-2 sm:grid-cols-3 lg:grid-cols-6 sm:p-3">
+            {CASE_STAGES.HUKUM.map((s, i) => {
               const n = stats.byStatus[s];
               const decided = s === 'PUTUSAN';
               return (
@@ -157,7 +157,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                         )}
                         aria-hidden
                       />
-                      {i < STATUS_ORDER.length - 1 && (
+                      {i < CASE_STAGES.HUKUM.length - 1 && (
                         <span aria-hidden className="absolute left-3 right-[-2.75rem] top-1/2 hidden h-px bg-line-strong sm:block" />
                       )}
                     </span>
@@ -258,7 +258,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {/* Categories */}
       <section className="container-page mt-16 sm:mt-20">
-        <SectionHeading kicker="Bidang" title="Telusuri menurut kategori" />
+        <SectionHeading kicker="Bidang" title="Telusuri kasus" />
+        <nav aria-label="Jenis kasus" className="mt-5 flex flex-wrap gap-2">
+          {Object.entries(CASE_TYPE_LABEL).map(([type, label]) => (
+            <Link key={type} to={`/kasus?caseType=${type}`} className={buttonClass('outline', 'sm')}>{label}</Link>
+          ))}
+        </nav>
         <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {categories.map((c) => (
             <li key={c.id}>

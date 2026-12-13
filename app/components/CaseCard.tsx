@@ -13,7 +13,7 @@ export function CaseCard({ item, className }: { item: CaseListItem; className?: 
     <article className={cx('card card-hover group relative flex min-w-0 flex-col p-6 sm:p-7', className)}>
       <div className="flex min-w-0 items-center justify-between gap-3">
         <CategoryTag name={item.category.name} />
-        <span className="truncate font-mono text-[11px] text-muted" title={item.caseNumber}>
+        <span className="truncate font-mono text-[11px] text-muted" title={item.caseNumber ?? undefined}>
           {item.caseNumber}
         </span>
       </div>
@@ -25,7 +25,7 @@ export function CaseCard({ item, className }: { item: CaseListItem; className?: 
       {item.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{item.summary}</p>}
 
       <div className="mt-auto pt-6">
-        <StatusRail status={item.currentStatus} />
+        <StatusRail caseType={item.caseType} activeStage={item.activeStage} status={item.currentStatus} />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-4 text-xs text-muted">

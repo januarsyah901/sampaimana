@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ApiError, publicGet } from '~/lib/api';
-import { STATUS_LABEL, STATUS_ORDER } from '~/lib/format';
+import { CASE_STAGES, STATUS_LABEL, stageLabel } from '~/lib/format';
 import {
   C,
   MONO,
@@ -36,10 +36,12 @@ const fallback = () => new Response(null, { status: 302, headers: { Location: '/
 const titleSize = (len: number) => (len <= 30 ? 64 : len <= 60 ? 56 : len <= 110 ? 48 : 42);
 
 function stations(c: CaseDetail): RailStation[] {
-  const idx = STATUS_ORDER.indexOf(c.currentStatus);
-  const visited = new Set(c.stages?.map((s) => s.stageType) ?? STATUS_ORDER.slice(0, idx + 1));
-  return STATUS_ORDER.map((s, i) => ({
-    label: STATUS_LABEL[s],
+  const order = CASE_STAGES[c.caseType ?? 'HUKUM'];
+  const idx = order.indexOf(c.currentStatus);
+  const active = c.stages.find((stage) => stage.status === 'AKTIF' && stage.stageType === c.currentStatus);
+  const visited = new Set(c.stages?.map((s) => s.stageType) ?? order.slice(0, idx + 1));
+  return order.map((s, i) => ({
+    label: i === idx && active ? stageLabel(active) : STATUS_LABEL[s],
     state: i === idx ? 'current' : i < idx ? (visited.has(s) ? 'past' : 'skipped') : 'future',
   }));
 }

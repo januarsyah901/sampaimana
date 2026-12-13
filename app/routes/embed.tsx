@@ -41,7 +41,7 @@ export default function EmbedPage({ loaderData }: Route.ComponentProps) {
       <article className="card relative flex min-w-0 flex-col p-4 min-[360px]:p-5">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <CategoryTag name={item.category.name} />
-          <span className="truncate font-mono text-[11px] text-muted" title={item.caseNumber}>
+          <span className="truncate font-mono text-[11px] text-muted" title={item.caseNumber ?? undefined}>
             {item.caseNumber}
           </span>
         </div>
@@ -60,10 +60,10 @@ export default function EmbedPage({ loaderData }: Route.ComponentProps) {
 
         <div className="pb-1 pt-5">
           <div className="min-[360px]:hidden">
-            <StatusRail status={item.currentStatus} stages={item.stages} />
+            <StatusRail caseType={item.caseType} activeStage={active} status={item.currentStatus} stages={item.stages} />
           </div>
           <div className="max-[359px]:hidden">
-            <StatusRail status={item.currentStatus} stages={item.stages} size="lg" />
+            <StatusRail caseType={item.caseType} activeStage={active} status={item.currentStatus} stages={item.stages} size="lg" />
           </div>
         </div>
 

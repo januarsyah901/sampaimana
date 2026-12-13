@@ -4,7 +4,7 @@ import { Check, FileUp, Link2, Paperclip, Plus, Search, Trash2, X } from 'lucide
 import type { Route } from './+types/contribute';
 import { seo } from '~/lib/seo';
 import { publicGet } from '~/lib/api';
-import { STATUS_LABEL, STATUS_ORDER, cx, fmtBytes } from '~/lib/format';
+import { CASE_STAGES, STATUS_LABEL, cx, fmtBytes } from '~/lib/format';
 import { ApiError, api, requireUser } from '~/lib/session';
 import type { CaseDetail, CaseListItem } from '~/lib/types';
 import { StatusRail } from '~/components/StatusRail';
@@ -29,7 +29,7 @@ export const meta: Route.MetaFunction = () => seo({ title: 'Kirim kontribusi', p
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const user = await requireUser(request);
   const slug = new URL(request.url).searchParams.get('kasus');
-  let initial: Pick<CaseListItem, 'slug' | 'title' | 'caseNumber' | 'currentStatus'> | null = null;
+  let initial: Pick<CaseListItem, 'slug' | 'title' | 'caseNumber' | 'currentStatus' | 'caseType'> | null = null;
   if (slug) {
     try {
       const res = await publicGet<CaseDetail>(`/api/cases/${encodeURIComponent(slug)}`);
@@ -49,7 +49,7 @@ const MAX_FILES = 5;
 const MAX_SIZE = 10 * 1024 * 1024;
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,.docx,.mp3,.wav';
 
-type Picked = Pick<CaseListItem, 'slug' | 'title' | 'caseNumber' | 'currentStatus'>;
+type Picked = Pick<CaseListItem, 'slug' | 'title' | 'caseNumber' | 'currentStatus' | 'caseType'>;
 
 /** Card header title with a numbered step pill. */
 function Step({ n, children }: { n: number; children: ReactNode }) {
@@ -92,7 +92,7 @@ function CasePicker({ value, onChange, error }: { value: Picked | null; onChange
             <X />
           </button>
         </div>
-        <StatusRail status={value.currentStatus} className="mt-4" />
+        <StatusRail caseType={value.caseType} status={value.currentStatus} className="mt-4" />
       </div>
     );
   }
@@ -254,9 +254,9 @@ export default function Contribute({ loaderData }: Route.ComponentProps) {
               </Field>
 
               <Field label="Menurut Anda, kasus kini di tahap apa?" htmlFor="proposedStage" optional>
-                <Select id="proposedStage" name="proposedStage" defaultValue="">
+                <Select key={picked?.slug} id="proposedStage" name="proposedStage" defaultValue="">
                   <option value="">Tidak yakin / tidak berubah</option>
-                  {STATUS_ORDER.map((s) => (
+                  {CASE_STAGES[picked?.caseType ?? 'HUKUM'].map((s) => (
                     <option key={s} value={s}>
                       {STATUS_LABEL[s]}
                     </option>

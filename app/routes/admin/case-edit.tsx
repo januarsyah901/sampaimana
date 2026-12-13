@@ -90,7 +90,7 @@ export default function AdminCaseEdit({ loaderData }: Route.ComponentProps) {
                 Halaman publik <ExternalLink />
               </a>
             )}
-            {editable && (
+            {editable && c.caseType === 'HUKUM' && (
               <Button variant="outline" onClick={() => setImporting(true)}>
                 <ClipboardPaste /> Impor dari SIPP
               </Button>
@@ -156,7 +156,7 @@ export default function AdminCaseEdit({ loaderData }: Route.ComponentProps) {
 
       <div>
         {tab === 'linimasa' && (
-          <StageEditor caseId={c.id} stages={c.stages} currentStatus={c.currentStatus} editable={editable} onChanged={refresh} />
+          <StageEditor caseType={c.caseType} caseId={c.id} stages={c.stages} currentStatus={c.currentStatus} editable={editable} onChanged={refresh} />
         )}
         {tab === 'sumber' && <SourcesManager caseId={c.id} sources={c.sources} stages={c.stages} editable={editable} onChanged={refresh} />}
         {tab === 'detail' && (

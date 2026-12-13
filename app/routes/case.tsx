@@ -25,15 +25,17 @@ import {
   STAGE_STATUS_LABEL,
   STATUS_HINT,
   STATUS_LABEL,
+  stageLabel,
   cx,
   daysBetween,
   fmtDate,
   fmtDuration,
+  fmtNum,
   fmtShort,
   hostOf,
   slugify,
 } from '~/lib/format';
-import type { CaseDetail, Source, Stage } from '~/lib/types';
+import type { CaseDetail, CaseStatus, Source, Stage } from '~/lib/types';
 import { api, useSession } from '~/lib/session';
 import { StatusRail } from '~/components/StatusRail';
 import { RevisionList } from '~/components/RevisionList';
@@ -49,7 +51,6 @@ import {
   LinkButton,
   RelTime,
   Select,
-  StatBlock,
   Textarea,
   useToast,
 } from '~/components/ui';
@@ -186,11 +187,12 @@ function SourceItem({ source }: { source: Source }) {
 
 function TimelineStage({ stage, slug }: { stage: Stage; slug: string }) {
   const active = stage.status === 'AKTIF';
-  // An active PUTUSAN stage is the final state, not something still "running".
   const verdict = active && stage.stageType === 'PUTUSAN';
-  const end = stage.endedAt ?? (active && !verdict ? new Date().toISOString() : null);
+  const controlled = stage.stageType === 'TERKENDALI';
+  const end = controlled ? null : stage.endedAt ?? (active && !verdict ? new Date().toISOString() : null);
   const duration = end ? daysBetween(stage.startedAt, end) : null;
-  const overdue = active && stage.dueAt && new Date(stage.dueAt) < new Date();
+  const dueAt = controlled ? null : stage.dueAt;
+  const overdue = active && dueAt && new Date(dueAt) < new Date();
   const tone = active ? 'ink' : stage.status === 'SELESAI' ? 'neutral' : 'outline';
   return (
     <li className="group relative grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 pb-8 last:pb-0 sm:gap-x-5" aria-current={active ? 'step' : undefined}>
@@ -210,8 +212,8 @@ function TimelineStage({ stage, slug }: { stage: Stage; slug: string }) {
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <h3 className="text-sm font-semibold text-ink">{STATUS_LABEL[stage.stageType]}</h3>
-          <Badge tone={tone}>{verdict ? 'Diputus' : STAGE_STATUS_LABEL[stage.status]}</Badge>
+          <h3 className="text-sm font-semibold text-ink">{stageLabel(stage)}</h3>
+          {!controlled && <Badge tone={tone}>{verdict ? 'Diputus' : STAGE_STATUS_LABEL[stage.status]}</Badge>}
           <span className="font-mono text-[12px] text-muted num">
             {fmtShort(stage.startedAt)}
             {stage.endedAt && ` – ${fmtShort(stage.endedAt)}`}
@@ -222,7 +224,7 @@ function TimelineStage({ stage, slug }: { stage: Stage; slug: string }) {
         )}
         {stage.summary && <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{stage.summary}</p>}
 
-        {(duration !== null || stage.dueAt) && (
+        {(duration !== null || dueAt) && (
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
             {duration !== null && (
               <span className="inline-flex items-center gap-1.5">
@@ -230,10 +232,10 @@ function TimelineStage({ stage, slug }: { stage: Stage; slug: string }) {
                 {active ? 'Berjalan' : 'Berlangsung'} <span className="text-ink-soft">{fmtDuration(duration)}</span>
               </span>
             )}
-            {stage.dueAt && (
+            {dueAt && (
               <span className={cx('inline-flex items-center gap-1.5', overdue && 'font-medium text-ember-ink')}>
                 <CalendarClock className="size-3.5" aria-hidden />
-                {overdue ? 'Lewat tenggat' : 'Tenggat'} {fmtDate(stage.dueAt)}
+                {overdue ? 'Lewat tenggat' : 'Tenggat'} {fmtDate(dueAt)}
               </span>
             )}
           </div>
@@ -440,18 +442,81 @@ function CorrectionDialog({ open, onClose, slug }: { open: boolean; onClose: () 
   );
 }
 
-// Metric values on the status card are dates/durations, so step StatBlock down a size.
-const statFit = '[&_dd:first-of-type]:text-heading-sm sm:[&_dd:first-of-type]:text-heading';
+function CaseTimeline({ item, stages, active }: { item: CaseDetail; stages: Stage[]; active?: Stage }) {
+  const [selected, setSelected] = useState<CaseStatus | null>(null);
+  const events = selected ? stages.filter((stage) => stage.stageType === selected) : stages;
+  return (
+    <SectionCard
+      id="linimasa"
+      title="Linimasa"
+      action={
+        <button
+          type="button"
+          aria-controls="kejadian-tahap"
+          aria-pressed={selected === null}
+          onClick={() => setSelected(null)}
+          className={cx(
+            'min-h-9 shrink-0 rounded-lg px-2.5 text-xs font-medium hover:bg-ink/[0.05] focus-visible:outline-2 focus-visible:outline-focus',
+            selected === null ? 'bg-ink/[0.07] text-ink' : 'text-ink-soft',
+          )}
+        >
+          Semua tahap
+        </button>
+      }
+    >
+      <div className="border-b border-line px-4 py-2 sm:px-5">
+        <StatusRail
+          caseType={item.caseType}
+          activeStage={active}
+          status={item.currentStatus}
+          stages={stages}
+          size="lg"
+          selection={{ stage: selected, onChange: setSelected, controls: 'kejadian-tahap' }}
+        />
+      </div>
+      <div id="kejadian-tahap" className="px-5 py-4 sm:px-6">
+        <p className="mb-4 text-[13px] text-muted" role="status">
+          {selected ? `${STATUS_LABEL[selected]} · ` : ''}{fmtNum(events.length)} kejadian
+        </p>
+        {events.length > 0 ? (
+          <ol aria-label={selected ? `Kejadian pada tahap ${STATUS_LABEL[selected]}` : 'Semua kejadian'}>
+            {events.map((stage) => <TimelineStage key={stage.id} stage={stage} slug={item.slug} />)}
+          </ol>
+        ) : (
+          <p className="pb-1 text-sm text-ink-soft">Belum ada kejadian yang tercatat.</p>
+        )}
+      </div>
+    </SectionCard>
+  );
+}
+
+function CaseMetric({ label, value, detail }: { label: string; value: ReactNode; detail?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-1 text-sm font-medium text-ink num">{value}</dd>
+      {detail && <dd className="mt-0.5 text-xs text-muted">{detail}</dd>}
+    </div>
+  );
+}
 
 export default function CasePage({ loaderData }: Route.ComponentProps) {
   const { item } = loaderData;
   const [correctionOpen, setCorrectionOpen] = useState(false);
-  const stagesDesc = [...item.stages].sort((a, b) => +new Date(b.startedAt) - +new Date(a.startedAt));
-  const active = item.stages.find((s) => s.status === 'AKTIF' && s.stageType === item.currentStatus) ?? stagesDesc[0];
+  const stages = [...item.stages].sort((a, b) => +new Date(a.startedAt) - +new Date(b.startedAt));
+  const related = [...new Map([...(item.relatedCases ?? []), ...(item.relatedFrom ?? [])].map((entry) => [entry.slug, entry])).values()];
+  const current = stages.findLast((s) => s.status === 'AKTIF' && s.stageType === item.currentStatus)
+    ?? stages.findLast((s) => s.stageType === item.currentStatus && s.status !== 'PENDING');
+  const active = current ?? stages.at(-1);
   const decided = item.currentStatus === 'PUTUSAN';
-  const runningDays = active ? daysBetween(active.startedAt) : 0;
-  const totalDays = item.filedAt ? daysBetween(item.filedAt, decided && active ? active.startedAt : new Date()) : null;
-  const overdue = !decided && active?.dueAt && new Date(active.dueAt) < new Date();
+  const controlled = item.currentStatus === 'TERKENDALI';
+  const statusLabel = decided ? 'Telah diputus' : current ? stageLabel(current) : STATUS_LABEL[item.currentStatus];
+  const statusHint = STATUS_HINT[item.currentStatus];
+  const endDate = controlled || decided ? current?.startedAt : undefined;
+  const startDate = item.filedAt ?? stages.find((stage) => stage.status !== 'PENDING')?.startedAt;
+  const totalDays = startDate && (!(controlled || decided) || endDate) ? daysBetween(startDate, endDate) : null;
+  const dueAt = decided || controlled ? null : active?.dueAt;
+  const overdue = dueAt && new Date(dueAt) < new Date();
   const verified = [...item.sources, ...item.stages.flatMap((s) => s.sources)].filter((s) => s.isVerified).length;
   const facts = (
     [
@@ -470,7 +535,7 @@ export default function CasePage({ loaderData }: Route.ComponentProps) {
           items={[
             { to: '/kasus', label: 'Kasus' },
             { to: `/kasus?category=${item.category.slug}`, label: item.category.name },
-            { label: item.caseNumber },
+            { label: item.caseNumber ?? item.title },
           ]}
         />
 
@@ -494,81 +559,62 @@ export default function CasePage({ loaderData }: Route.ComponentProps) {
         </div>
       </header>
 
-      {/* Where the case stands right now */}
-      <section aria-labelledby="posisi" className="card p-5 sm:p-7">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="posisi" className="kicker">
-            Sampai mana sekarang
-          </h2>
-          {overdue && <Badge tone="warn">Lewat tenggat</Badge>}
-        </div>
-        <p className="mt-2 text-heading-sm font-semibold text-ink sm:text-heading">
-          {decided ? (
-            <>
-              Telah diputus
-              {active && <span className="text-muted"> · {fmtDate(active.startedAt)}</span>}
-            </>
-          ) : (
-            <>
-              Tahap {STATUS_LABEL[item.currentStatus].toLowerCase()},{' '}
-              <span className="whitespace-nowrap text-muted">{fmtDuration(runningDays)}</span>
-            </>
-          )}
-        </p>
-        <p className="mt-1.5 text-sm text-muted">{STATUS_HINT[item.currentStatus]}</p>
-
-        <StatusRail status={item.currentStatus} stages={item.stages} size="lg" className="mt-8 sm:mt-10" />
-
-        <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-line pt-6 sm:grid-cols-3">
-          {totalDays !== null && (
-            <StatBlock
-              label={decided ? 'Lama proses' : 'Sejak awal'}
-              value={fmtDuration(totalDays)}
-              hint={item.filedAt ? `Mulai ${fmtShort(item.filedAt)}` : undefined}
-              className={statFit}
-            />
-          )}
-          {active?.dueAt && !decided && (
-            <StatBlock
-              label="Tenggat tahap"
-              value={<span className={cx(overdue && 'text-ember-ink')}>{fmtShort(active.dueAt)}</span>}
-              hint={overdue ? 'Sudah terlewati' : undefined}
-              className={statFit}
-            />
-          )}
-          <StatBlock label="Diperbarui" value={<RelTime date={item.lastActivityAt} />} className={statFit} />
-        </dl>
-
-        {overdue && (
-          <div className="mt-6">
-            <Alert tone="warn">
-              Tahap ini melewati tenggat {fmtDate(active!.dueAt)}. Redaksi belum menerima kabar perkembangan baru.
-            </Alert>
-          </div>
-        )}
-      </section>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="min-w-0 space-y-6">
+          <section aria-labelledby="posisi" className="card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="posisi" className="kicker">
+                Sampai mana sekarang
+              </h2>
+              {overdue && <Badge tone="warn">Lewat tenggat</Badge>}
+            </div>
+            <p className="mt-1.5 text-lg font-semibold text-ink">
+              {statusLabel}
+            </p>
+            {!controlled && statusHint !== statusLabel && <p className="mt-1 text-sm text-muted">{statusHint}</p>}
+
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-3">
+              {endDate && <CaseMetric label={controlled ? 'Tanggal penutupan' : 'Tanggal putusan'} value={fmtDate(endDate)} />}
+              {totalDays !== null && startDate && (
+                <CaseMetric
+                  label={controlled ? 'Total durasi' : decided ? 'Lama proses' : 'Sejak awal'}
+                  value={fmtDuration(totalDays)}
+                  detail={controlled ? `${fmtNum(totalDays)} hari sejak ${fmtShort(startDate)}` : `Mulai ${fmtShort(startDate)}`}
+                />
+              )}
+              {dueAt && (
+                <CaseMetric
+                  label="Tenggat tahap"
+                  value={<span className={cx(overdue && 'text-ember-ink')}>{fmtShort(dueAt)}</span>}
+                />
+              )}
+              <CaseMetric label="Diperbarui" value={<RelTime date={item.lastActivityAt} />} />
+            </dl>
+            {related.length > 0 && (
+              <nav aria-label="Kasus terkait" className="mt-3 border-t border-line pt-3">
+                <h2 className="mb-2 text-sm font-semibold">Kasus terkait</h2>
+                <ul className="space-y-1 text-sm">
+                  {related.map((entry) => <li key={entry.slug}><Link to={`/kasus/${entry.slug}`} className="underline">{entry.title}</Link></li>)}
+                </ul>
+              </nav>
+            )}
+            {overdue && (
+              <div className="mt-3">
+                <Alert tone="warn">
+                  Tahap ini melewati tenggat {fmtDate(dueAt)}. Redaksi belum menerima kabar perkembangan baru.
+                </Alert>
+              </div>
+            )}
+          </section>
+
+          <CaseTimeline key={item.slug} item={item} stages={stages} active={current} />
+
           <SectionCard id="latar" title="Latar perkara">
             <div className="prose-editorial max-w-3xl px-5 py-5 sm:px-6 sm:py-6">
               {item.description.split(/\n{2,}/).map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
-          </SectionCard>
-
-          <SectionCard
-            id="linimasa"
-            title="Linimasa perkara"
-            description="Terbaru di atas"
-            action={<Badge className="num">{item.stages.length} tahap</Badge>}
-          >
-            <ol className="px-5 py-6 sm:px-6">
-              {stagesDesc.map((s) => (
-                <TimelineStage key={s.id} stage={s} slug={item.slug} />
-              ))}
-            </ol>
           </SectionCard>
 
           <SectionCard
@@ -605,10 +651,12 @@ export default function CasePage({ loaderData }: Route.ComponentProps) {
             ) : (
               <p className="px-5 py-4 text-sm text-muted">Belum ada pihak yang dicatat.</p>
             )}
-            <p className="flex gap-2 border-t border-line bg-alt px-5 py-4 text-[13px] leading-relaxed text-muted">
-              <Scale className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              Semua pihak dianggap tidak bersalah sampai ada putusan berkekuatan hukum tetap.
-            </p>
+            {item.caseType === 'HUKUM' && (
+              <p className="flex gap-2 border-t border-line bg-alt px-5 py-4 text-[13px] leading-relaxed text-muted">
+                <Scale className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                Semua pihak dianggap tidak bersalah sampai ada putusan berkekuatan hukum tetap.
+              </p>
+            )}
           </SectionCard>
 
           <SectionCard id="fakta" title="Fakta perkara">

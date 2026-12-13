@@ -1,4 +1,8 @@
-export type CaseStatus = 'PELAPORAN' | 'PENYIDIKAN' | 'PENUNTUTAN' | 'PERSIDANGAN' | 'PUTUSAN';
+export type CaseStatus = 'PELAPORAN' | 'PENYIDIKAN' | 'PENUNTUTAN' | 'PERSIDANGAN' | 'PUTUSAN'
+  | 'UPAYA_HUKUM' | 'KEJADIAN' | 'TANGGAP_DARURAT' | 'PEMULIHAN' | 'BENCANA_SELESAI' | 'DETEKSI' | 'PEMANTAUAN' | 'RESPONS' | 'TERKENDALI';
+export type CaseType = 'HUKUM' | 'BENCANA' | 'KESEHATAN_PUBLIK';
+export type AppealType = 'BANDING' | 'KASASI' | 'PK';
+export type AppealStatus = 'DIAJUKAN' | 'DIPUTUS';
 export type StageStatus = 'PENDING' | 'AKTIF' | 'SELESAI';
 export type Role = 'SUPER_ADMIN' | 'EDITOR' | 'VIEWER' | 'CONTRIBUTOR';
 export type SourceType = 'OFFICIAL' | 'COURT' | 'MEDIA' | 'OTHER';
@@ -81,6 +85,8 @@ export interface Stage {
   id: string;
   caseId: string;
   stageType: CaseStatus;
+  appealType?: AppealType | null;
+  appealStatus?: AppealStatus | null;
   status: StageStatus;
   title: string | null;
   summary: string | null;
@@ -102,9 +108,10 @@ export interface Revision {
 }
 
 export interface CaseListItem {
+  caseType: CaseType;
   id: string;
   slug: string;
-  caseNumber: string;
+  caseNumber: string | null;
   title: string;
   summary: string | null;
   description: string;
@@ -119,13 +126,15 @@ export interface CaseListItem {
   createdAt: string;
   category: Category;
   defendants: Defendant[];
-  activeStage: { stageType: CaseStatus; startedAt: string; dueAt: string | null; title: string | null } | null;
+  activeStage: { stageType: CaseStatus; appealType?: AppealType | null; appealStatus?: AppealStatus | null; startedAt: string; dueAt: string | null; title: string | null } | null;
   followerCount: number;
   sourceCount: number;
   stageCount: number;
 }
 
 export interface CaseDetail extends Omit<CaseListItem, 'activeStage' | 'sourceCount' | 'stageCount'> {
+  relatedCases?: { slug: string; title: string }[];
+  relatedFrom?: { slug: string; title: string }[];
   stages: Stage[];
   sources: Source[];
   revisions: Revision[];
@@ -136,6 +145,7 @@ export interface Stats {
   totals: { cases: number; ongoing: number; decided: number; sources: number; verifiedSources: number; followers: number };
   byStatus: Record<CaseStatus, number>;
   byCategory: (Category & { count: number })[];
+  stageDurationsByCaseType?: Record<CaseType, Stats['stageDurations']>;
   stageDurations: { stageType: CaseStatus; avgDays: number | null; medianDays: number | null; count: number }[];
   longestActive: {
     stageType: CaseStatus;
@@ -174,7 +184,7 @@ export interface Contribution {
   rejectionReason: string | null;
   reviewedAt: string | null;
   createdAt: string;
-  case: { id?: string; title: string; slug: string; caseNumber: string; currentStatus?: CaseStatus };
+  case: { id?: string; title: string; slug: string; caseNumber: string | null; currentStatus?: CaseStatus; caseType?: CaseType };
 }
 
 /** Mixed into admin case shapes: the API now returns `sippUrl` on every case. */

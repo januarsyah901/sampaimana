@@ -4,12 +4,12 @@ import { ArrowUpRight } from 'lucide-react';
 import type { Route } from './+types/stats';
 import { publicGet } from '~/lib/api';
 import { seo } from '~/lib/seo';
-import { STATUS_LABEL, STATUS_ORDER, fmtDuration, fmtNum } from '~/lib/format';
+import { CASE_STAGES, CASE_TYPE_LABEL, STATUS_LABEL, STATUS_ORDER, fmtDuration, fmtNum } from '~/lib/format';
 import type { Stats } from '~/lib/types';
 import { Card, CardHeader, EmptyState, LinkButton, PageHeader, StatBlock } from '~/components/ui';
 
 export const meta: Route.MetaFunction = () =>
-  seo({ title: 'Statistik', description: 'Berapa lama kasus hukum bertahan di tiap tahap, dan di mana saja kasus tertahan.', path: '/statistik' });
+  seo({ title: 'Statistik', description: 'Durasi tiap tahap pada perkara hukum, bencana, dan kesehatan publik.', path: '/statistik' });
 
 export async function loader() {
   const res = await publicGet<Stats>('/api/stats');
@@ -33,13 +33,14 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
   const { stats } = loaderData;
   const maxStatus = Math.max(1, ...STATUS_ORDER.map((s) => stats.byStatus[s]));
   const maxCat = Math.max(1, ...stats.byCategory.map((c) => c.count));
-  const durations = stats.stageDurations.filter((d) => d.stageType !== 'PUTUSAN');
+  const durationGroups = stats.stageDurationsByCaseType ?? { HUKUM: stats.stageDurations };
+  const durations = Object.values(durationGroups).flat();
   const maxDur = Math.max(1, ...durations.map((d) => d.avgDays ?? 0));
   const verifiedPct = stats.totals.sources ? Math.round((stats.totals.verifiedSources / stats.totals.sources) * 100) : 0;
 
   const totals = [
     { label: 'Kasus dipantau', value: fmtNum(stats.totals.cases) },
-    { label: 'Belum diputus', value: fmtNum(stats.totals.ongoing) },
+    { label: 'Sedang berjalan', value: fmtNum(stats.totals.ongoing) },
     { label: 'Sumber tercatat', value: fmtNum(stats.totals.sources) },
     { label: 'Sumber terverifikasi', value: `${verifiedPct}%` },
   ];
@@ -49,7 +50,7 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
       <PageHeader
         kicker="Angka di balik linimasa"
         title="Statistik"
-        description="Seberapa lama sebuah kasus bertahan di setiap tahap, dan berapa banyak yang belum sampai di putusan. Dihitung dari tahapan yang sudah selesai pada kasus aktif."
+        description="Durasi dihitung dari tahapan dengan tanggal mulai dan selesai pada kasus yang tampil di situs."
         actions={
           <LinkButton to="/tren" variant="outline">
             Tren durasi per instansi
@@ -69,8 +70,11 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
             title="Rata-rata lama tiap tahap"
             description="Garis vertikal menandai median. Angka kecil di kanan: jumlah tahap yang dihitung."
           />
-          <ul className="space-y-5 p-5">
-            {durations.map((d) => (
+          {Object.entries(durationGroups).map(([type, entries]) => (
+            <section key={type} className="border-t border-line p-5">
+              <h3 className="mb-4 text-sm font-semibold">{CASE_TYPE_LABEL[type as keyof typeof CASE_TYPE_LABEL]}</h3>
+              <ul className="space-y-5">
+                {entries.map((d) => (
               <li key={d.stageType}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate text-sm font-medium text-ink">{STATUS_LABEL[d.stageType]}</span>
@@ -91,20 +95,29 @@ export default function StatsPage({ loaderData }: Route.ComponentProps) {
                   </Bar>
                 </div>
               </li>
-            ))}
-          </ul>
+                ))}
+              </ul>
+            </section>
+          ))}
         </Card>
 
         <Card className="min-w-0">
           <CardHeader title="Kasus menurut tahap saat ini" description="Pilih tahap untuk melihat daftar kasusnya." />
           <ul className="divide-y divide-line">
-            {STATUS_ORDER.map((s) => (
+            {Object.entries(CASE_STAGES).map(([type, stages]) => (
+              <li key={type}>
+                <h3 className="px-5 py-3 text-sm font-semibold">{CASE_TYPE_LABEL[type as keyof typeof CASE_TYPE_LABEL]}</h3>
+                <ul className="divide-y divide-line">
+                  {stages.map((s) => (
               <li key={s}>
-                <Link to={`/kasus?status=${s}`} className={`${ROW} grid-cols-[minmax(0,6.5rem)_1fr_2.5rem] sm:grid-cols-[9rem_1fr_3rem]`}>
+                <Link to={`/kasus?caseType=${type}&status=${s}`} className={`${ROW} grid-cols-[minmax(0,6.5rem)_1fr_2.5rem] sm:grid-cols-[9rem_1fr_3rem]`}>
                   <span className="truncate text-sm text-ink-soft group-hover:text-ink">{STATUS_LABEL[s]}</span>
                   <Bar value={stats.byStatus[s]} max={maxStatus} />
                   <span className="text-right text-sm font-medium text-ink num">{fmtNum(stats.byStatus[s])}</span>
                 </Link>
+              </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>

@@ -4,8 +4,8 @@ import { Check, Download, Search, SearchX, X } from 'lucide-react';
 import type { Route } from './+types/cases';
 import { publicGet } from '~/lib/api';
 import { seo } from '~/lib/seo';
-import { STATUS_LABEL, STATUS_ORDER, cx, fmtNum } from '~/lib/format';
-import type { CaseListItem, CaseStatus, Category } from '~/lib/types';
+import { CASE_STAGES, CASE_TYPE_LABEL, STATUS_LABEL, STATUS_ORDER, cx, fmtNum } from '~/lib/format';
+import type { CaseListItem, CaseStatus, CaseType, Category } from '~/lib/types';
 import { CaseCard } from '~/components/CaseCard';
 import { EmptyState, Input, LinkButton, PageHeader, Pagination, Select, buttonClass } from '~/components/ui';
 
@@ -19,24 +19,27 @@ const SORTS = [
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const q = url.searchParams.get('q')?.trim() || '';
-  const status = url.searchParams.getAll('status').flatMap((s) => s.split(',')).filter((s) => STATUS_ORDER.includes(s as CaseStatus));
+  const requestedType = url.searchParams.get('caseType') ?? '';
+  const caseType: CaseType | '' = Object.hasOwn(CASE_STAGES, requestedType) ? requestedType as CaseType : '';
+  const order = caseType ? CASE_STAGES[caseType] : STATUS_ORDER;
+  const status = url.searchParams.getAll('status').flatMap((s) => s.split(',')).filter((s) => order.includes(s as CaseStatus));
   const category = url.searchParams.get('category') || '';
   const sortParam = url.searchParams.get('sort') || 'updated';
   const sort = SORTS.some(([k]) => k === sortParam) ? sortParam : 'updated';
   const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
 
   const [cases, categories] = await Promise.all([
-    publicGet<CaseListItem[]>('/api/cases', { q, status: status.join(','), category, sort, page, limit: 12 }),
+    publicGet<CaseListItem[]>('/api/cases', { q, caseType: caseType || undefined, status: status.join(','), category, sort, page, limit: 12 }),
     publicGet<Category[]>('/api/categories'),
   ]);
-  return { cases: cases.data, meta: cases.meta!, categories: categories.data, filters: { q, status, category, sort, page } };
+  return { cases: cases.data, meta: cases.meta!, categories: categories.data, filters: { q, caseType, status, category, sort, page } };
 }
 
 export const meta: Route.MetaFunction = ({ data }) => {
   const q = data?.filters.q;
   return seo({
     title: q ? `Pencarian “${q}”` : 'Semua kasus',
-    description: 'Telusuri kasus hukum publik menurut tahap, kategori, dan pembaruan terakhir.',
+    description: 'Telusuri perkembangan perkara hukum, bencana, dan kesehatan publik.',
     path: '/kasus',
   });
 };
@@ -47,11 +50,11 @@ export default function Cases({ loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const formRef = useRef<HTMLFormElement>(null);
   const searching = navigation.state === 'loading' && navigation.location?.pathname === '/kasus';
-  const hasFilters = Boolean(filters.q || filters.status.length || filters.category);
+  const hasFilters = Boolean(filters.q || filters.status.length || filters.category || filters.caseType);
 
   const qs = (overrides: Record<string, string | string[] | number | undefined>) => {
     const params = new URLSearchParams();
-    const merged = { q: filters.q, category: filters.category, sort: filters.sort, status: filters.status, ...overrides };
+    const merged = { q: filters.q, caseType: filters.caseType, category: filters.category, sort: filters.sort, status: filters.status, ...overrides };
     Object.entries(merged).forEach(([k, v]) => {
       if (Array.isArray(v)) v.forEach((x) => params.append(k, x));
       else if (v !== undefined && v !== '' && !(k === 'sort' && v === 'updated') && !(k === 'page' && String(v) === '1')) params.set(k, String(v));
@@ -73,7 +76,7 @@ export default function Cases({ loaderData }: Route.ComponentProps) {
       <PageHeader
         kicker="Arsip pemantauan"
         title="Semua kasus"
-        description="Telusuri kasus hukum publik menurut tahap, kategori, dan pembaruan terakhir."
+        description="Telusuri perkembangan perkara hukum, bencana, dan kesehatan publik."
         actions={
           <a href="/api/cases/export.csv" className={buttonClass('outline')} download>
             <Download /> Unduh CSV
@@ -95,6 +98,10 @@ export default function Cases({ loaderData }: Route.ComponentProps) {
             />
           </div>
           <div className="grid grid-cols-2 gap-2 lg:flex">
+            <Select name="caseType" key={filters.caseType} defaultValue={filters.caseType} onChange={autoSubmit} aria-label="Jenis kasus">
+              <option value="">Semua jenis</option>
+              {Object.entries(CASE_TYPE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
             <Select name="category" defaultValue={filters.category} onChange={autoSubmit} aria-label="Kategori" className="min-w-0 lg:w-48">
               <option value="">Semua kategori</option>
               {categories.map((c) => (
@@ -112,12 +119,12 @@ export default function Cases({ loaderData }: Route.ComponentProps) {
             </Select>
           </div>
         </div>
-        <fieldset className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+        <fieldset key={filters.caseType + filters.status.join(',')} className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
           <legend className="sr-only">Tahap</legend>
           <span className="mr-1 text-[13px] text-muted" aria-hidden>
             Tahap
           </span>
-          {STATUS_ORDER.map((s) => {
+          {(filters.caseType ? CASE_STAGES[filters.caseType] : STATUS_ORDER).map((s) => {
             const checked = filters.status.includes(s);
             return (
               <label

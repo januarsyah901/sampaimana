@@ -1,6 +1,17 @@
-import type { CaseStatus, Role, SourceType, StageStatus } from './types';
+import type { CaseStatus, CaseType, Stage, Role, SourceType, StageStatus } from './types';
 
-export const STATUS_ORDER: CaseStatus[] = ['PELAPORAN', 'PENYIDIKAN', 'PENUNTUTAN', 'PERSIDANGAN', 'PUTUSAN'];
+export const CASE_STAGES: Record<CaseType, CaseStatus[]> = {
+  HUKUM: ['PELAPORAN', 'PENYIDIKAN', 'PENUNTUTAN', 'PERSIDANGAN', 'PUTUSAN', 'UPAYA_HUKUM'],
+  BENCANA: ['KEJADIAN', 'TANGGAP_DARURAT', 'PEMULIHAN', 'BENCANA_SELESAI'],
+  KESEHATAN_PUBLIK: ['DETEKSI', 'PEMANTAUAN', 'RESPONS', 'TERKENDALI'],
+};
+export const STATUS_ORDER = Object.values(CASE_STAGES).flat();
+export const CASE_TYPE_LABEL: Record<CaseType, string> = { HUKUM: 'Hukum', BENCANA: 'Bencana', KESEHATAN_PUBLIK: 'Kesehatan Publik' };
+export const APPEAL_LABEL = { BANDING: 'Banding', KASASI: 'Kasasi', PK: 'PK' };
+export const stageLabel = (stage: Pick<Stage, 'stageType' | 'appealType' | 'appealStatus'>) =>
+  stage.appealType && stage.appealStatus
+    ? `${APPEAL_LABEL[stage.appealType]} ${stage.appealStatus.toLowerCase()}`
+    : STATUS_LABEL[stage.stageType];
 
 export const STATUS_LABEL: Record<CaseStatus, string> = {
   PELAPORAN: 'Pelaporan',
@@ -8,6 +19,15 @@ export const STATUS_LABEL: Record<CaseStatus, string> = {
   PENUNTUTAN: 'Penuntutan',
   PERSIDANGAN: 'Persidangan',
   PUTUSAN: 'Putusan',
+  UPAYA_HUKUM: 'Upaya Hukum',
+  KEJADIAN: 'Kejadian',
+  TANGGAP_DARURAT: 'Tanggap Darurat',
+  PEMULIHAN: 'Pemulihan',
+  BENCANA_SELESAI: 'Selesai',
+  DETEKSI: 'Deteksi',
+  PEMANTAUAN: 'Pemantauan',
+  RESPONS: 'Respons',
+  TERKENDALI: 'Terkendali',
 };
 
 export const STATUS_HINT: Record<CaseStatus, string> = {
@@ -16,6 +36,15 @@ export const STATUS_HINT: Record<CaseStatus, string> = {
   PENUNTUTAN: 'Berkas lengkap, jaksa menyusun dakwaan.',
   PERSIDANGAN: 'Perkara diperiksa di pengadilan.',
   PUTUSAN: 'Majelis hakim telah menjatuhkan putusan.',
+  UPAYA_HUKUM: 'Upaya Hukum',
+  KEJADIAN: 'Kejadian',
+  TANGGAP_DARURAT: 'Tanggap Darurat',
+  PEMULIHAN: 'Pemulihan',
+  BENCANA_SELESAI: 'Selesai',
+  DETEKSI: 'Deteksi',
+  PEMANTAUAN: 'Pemantauan',
+  RESPONS: 'Respons',
+  TERKENDALI: 'Terkendali',
 };
 
 export const STAGE_STATUS_LABEL: Record<StageStatus, string> = {

@@ -5,10 +5,10 @@ import type { Route } from './+types/moderation';
 import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Field, Input, PageSkeleton, Pagination, Select, Textarea, useToast } from '~/components/ui';
 import { AdminPageHeader, Initials, Tabs, dialogFooterClass, hoursLabel, useCanEdit } from '~/components/admin/shared';
 import { ApiError } from '~/lib/api';
-import { STAGE_STATUS_LABEL, STATUS_LABEL, STATUS_ORDER, cx, daysBetween, fmtBytes, fmtDateTime, hostOf, toInputDate } from '~/lib/format';
+import { STAGE_STATUS_LABEL, STATUS_LABEL, CASE_STAGES, APPEAL_LABEL, cx, daysBetween, fmtBytes, fmtDateTime, hostOf, toInputDate } from '~/lib/format';
 import { seo } from '~/lib/seo';
 import { api, downloadProtected, requireUser } from '~/lib/session';
-import type { CaseStatus, ContributionStatus, StageStatus } from '~/lib/types';
+import type { AppealType, AppealStatus, CaseType, CaseStatus, ContributionStatus, StageStatus } from '~/lib/types';
 
 export const meta: Route.MetaFunction = () => seo({ title: 'Moderasi kontribusi', noindex: true });
 
@@ -24,7 +24,7 @@ interface QueueItem {
   appliedStageId: string | null;
   createdAt: string;
   waitingHours: number;
-  case: { id: string; title: string; slug: string; caseNumber: string; currentStatus: CaseStatus };
+  case: { id: string; title: string; slug: string; caseNumber: string | null; caseType: CaseType; currentStatus: CaseStatus };
   user: {
     id: string;
     name: string;
@@ -65,6 +65,8 @@ function ReviewDialog({
   const [decision, setDecision] = useState<Decision>(initialDecision);
   const [applyStage, setApplyStage] = useState(Boolean(item.proposedStage));
   const [stage, setStage] = useState({
+    appealType: 'BANDING' as AppealType,
+    appealStatus: 'DIAJUKAN' as AppealStatus,
     stageType: (item.proposedStage ?? item.case.currentStatus) as CaseStatus,
     status: 'AKTIF' as StageStatus,
     title: '',
@@ -94,7 +96,7 @@ function ReviewDialog({
         ...(decision === 'REJECTED'
           ? { rejectionReason: reason.trim() }
           : {
-              apply: applyStage ? { ...stage, title: stage.title.trim(), summary: stage.summary.trim() } : undefined,
+              apply: applyStage ? { ...stage, appealType: stage.stageType === 'UPAYA_HUKUM' ? stage.appealType : null, appealStatus: stage.stageType === 'UPAYA_HUKUM' ? stage.appealStatus : null, title: stage.title.trim(), summary: stage.summary.trim() } : undefined,
               importLinks: hasLinks && importLinks,
               verifyLinks: hasLinks && importLinks && verifyLinks,
             }),
@@ -168,13 +170,26 @@ function ReviewDialog({
               <div className="grid gap-4 rounded-2xl border border-line p-4 sm:grid-cols-2">
                 <Field label="Tahap" htmlFor="rv-type">
                   <Select id="rv-type" value={stage.stageType} onChange={(e) => setStage((s) => ({ ...s, stageType: e.target.value as CaseStatus }))}>
-                    {STATUS_ORDER.map((s) => (
+                    {CASE_STAGES[item.case.caseType ?? 'HUKUM'].map((s) => (
                       <option key={s} value={s}>
                         {STATUS_LABEL[s]}
                       </option>
                     ))}
                   </Select>
                 </Field>
+                {stage.stageType === 'UPAYA_HUKUM' && <>
+                  <Field label="Jenis upaya hukum" htmlFor="rv-appeal">
+                    <Select id="rv-appeal" value={stage.appealType} onChange={(e) => setStage((s) => ({ ...s, appealType: e.target.value as AppealType }))}>
+                      {Object.entries(APPEAL_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="Perkembangan upaya hukum" htmlFor="rv-appeal-status">
+                    <Select id="rv-appeal-status" value={stage.appealStatus} onChange={(e) => setStage((s) => ({ ...s, appealStatus: e.target.value as AppealStatus }))}>
+                      <option value="DIAJUKAN">Diajukan</option>
+                      <option value="DIPUTUS">Diputus</option>
+                    </Select>
+                  </Field>
+                </>}
                 <Field label="Status tahapan" htmlFor="rv-status">
                   <Select id="rv-status" value={stage.status} onChange={(e) => setStage((s) => ({ ...s, status: e.target.value as StageStatus }))}>
                     {(['AKTIF', 'SELESAI', 'PENDING'] as StageStatus[]).map((s) => (
