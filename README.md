@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sampaimana.hallojanu.me"><img src="docs/assets/banner.svg" alt="Sampai Mana, ikuti perkembangan kasus publik tahap demi tahap. Kunjungi sampaimana.hallojanu.me" width="100%"></a>
+  <a href="https://sampaimana.hallojanu.me"><img src="docs/assets/banner-situs.svg" alt="Sampai Mana, ikuti perkembangan kasus publik tahap demi tahap. Kunjungi sampaimana.hallojanu.me" width="100%"></a>
 </p>
 
 <p align="center">
