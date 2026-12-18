@@ -7,5 +7,6 @@
 <text x="80" y="171" fill="#fafafa" font-family="Arial,Helvetica,sans-serif" font-size="70" font-weight="700" letter-spacing="-3">Sampai Mana<tspan fill="#ff5a00">.</tspan></text>
 <text x="83" y="218" fill="#d4d4d8" font-family="Arial,Helvetica,sans-serif" font-size="27">Ikuti perkembangan kasus publik, tahap demi tahap.</text>
 <text x="83" y="272" fill="#a1a1aa" font-family="ui-monospace,Consolas,monospace" font-size="18" letter-spacing="2">INFORMASI YANG BISA DIIKUTI DAN DIPERIKSA</text>
+<text x="83" y="315" fill="#ff8b48" font-family="ui-monospace,Consolas,monospace" font-size="20" font-weight="700">sampaimana.hallojanu.me</text>
 <path d="M922 180h108" stroke="#71717a" stroke-width="4"/><path d="M1030 180h116" stroke="url(#rail)" stroke-width="4"/><circle cx="922" cy="180" r="9" fill="#a1a1aa"/><circle cx="977" cy="180" r="9" fill="#a1a1aa"/><circle cx="1030" cy="180" r="9" fill="#f4f4f5"/><circle cx="1087" cy="180" r="14" fill="#ff5a00"/><circle cx="1146" cy="180" r="9" fill="#52525b"/>
 </svg>
