@@ -13,7 +13,8 @@
 **Sampai Mana membantu publik mengikuti perkembangan kasus hukum di Indonesia melalui linimasa yang mudah dibaca, dilengkapi sumber dan status verifikasi.** Dari berita pertama hingga putusan, pembaca bisa melihat tahap kasus dan memeriksa informasi yang tersedia di satu tempat.
 
 <p align="center">
-  <a href="https://sampaimana.hallojanu.me"><strong>Buka Sampai Mana</strong></a> ·
+  <a href="https://demo-sampaimana.hallojanu.me"><strong>Coba Demo</strong></a> ·
+  <a href="https://sampaimana.hallojanu.me">Situs utama</a> ·
   <a href="https://sampaimana.hallojanu.me/kasus">Jelajahi kasus</a> ·
   <a href="https://sampaimana.hallojanu.me/data">Data dan API</a>
 </p>
