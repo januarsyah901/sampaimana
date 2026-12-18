@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+<title id="title">Alur kasus hukum</title><desc id="desc">Contoh tahapan dari pelaporan, penyidikan, penuntutan, persidangan, hingga putusan.</desc>
+<rect width="1200" height="300" rx="20" fill="#f4f4f5"/><rect x="24" y="24" width="1152" height="252" rx="16" fill="#fff" stroke="#e4e4e7"/>
+<text x="60" y="75" fill="#71717a" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" letter-spacing="2">CONTOH ALUR KASUS HUKUM</text>
+<path d="M100 145h1000" stroke="#e4e4e7" stroke-width="4"/><path d="M100 145h500" stroke="#27272a" stroke-width="4"/>
+<circle cx="100" cy="145" r="10" fill="#27272a"/><circle cx="350" cy="145" r="10" fill="#27272a"/><circle cx="600" cy="145" r="15" fill="#ff5a00"/><circle cx="850" cy="145" r="10" fill="#d4d4d8"/><circle cx="1100" cy="145" r="10" fill="#d4d4d8"/>
+<g font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#27272a"><text x="100" y="195" text-anchor="middle">Pelaporan</text><text x="350" y="195" text-anchor="middle">Penyidikan</text><text x="600" y="195" text-anchor="middle">Penuntutan</text><text x="850" y="195" text-anchor="middle">Persidangan</text><text x="1100" y="195" text-anchor="middle">Putusan</text></g>
+<text x="600" y="231" text-anchor="middle" fill="#a1a1aa" font-family="Arial,Helvetica,sans-serif" font-size="15">Ilustrasi tahapan, bukan status kasus tertentu</text>
+</svg>

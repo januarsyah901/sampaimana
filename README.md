@@ -1,46 +1,118 @@
-# Sampaimana — Sampai Mana
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Sampai Mana, ikuti perkembangan kasus publik tahap demi tahap" width="100%">
+</p>
 
-Sampaimana adalah pelacak perkembangan kasus hukum publik Indonesia. Publik yang baru
-mengetahui sebuah kasus dari berita dapat melihat kasus tersebut sudah sampai tahap
-mana — pelaporan, penyidikan, penuntutan, persidangan, hingga putusan — dalam satu
-linimasa berbahasa awam, lengkap dengan sumber dan status verifikasi di tiap tahap.
+<p align="center">
+  <img src="https://img.shields.io/badge/Techcomfest_2027-Web_Application-ff5a00" alt="Techcomfest 2027 Web Application">
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&amp;logoColor=white" alt="Node.js 22 atau lebih baru">
+  <img src="https://img.shields.io/badge/pnpm-10.18-F69220?logo=pnpm&amp;logoColor=white" alt="pnpm 10.18">
+  <img src="https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&amp;logoColor=white" alt="React Router 7">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&amp;logoColor=white" alt="PostgreSQL 16">
+</p>
 
-- **Live:** https://sampaimana.hallojanu.me
-- **Kompetisi:** Techcomfest 2027, kategori Web Application,
-  sub-tema Smart Governance & Public Service
-- **Tim Kurakuraninja** (Universitas Gadjah Mada): Januarsyah Akbar,
-  Naila Zidna Ilma, Muhammad Abel Abhinaya Riananto
+**Sampai Mana membantu publik mengikuti perkembangan kasus hukum di Indonesia melalui linimasa yang mudah dibaca, dilengkapi sumber dan status verifikasi.** Dari berita pertama hingga putusan, pembaca bisa melihat tahap kasus dan memeriksa informasi yang tersedia di satu tempat.
 
-## Struktur monorepo
+<p align="center">
+  <a href="https://sampaimana.hallojanu.me"><strong>Buka Sampai Mana</strong></a> ·
+  <a href="https://sampaimana.hallojanu.me/kasus">Jelajahi kasus</a> ·
+  <a href="https://sampaimana.hallojanu.me/data">Data dan API</a>
+</p>
 
-| Folder | Isi |
-| --- | --- |
-| `web/` | Frontend React Router + Vite + TypeScript |
-| `api/` | Backend API + Prisma (PostgreSQL) |
+<p align="center">
+  <img src="docs/assets/alur-kasus.svg" alt="Ilustrasi alur kasus hukum dari pelaporan hingga putusan" width="860">
+</p>
 
-Riwayat commit `web/` dan `api/` dipertahankan dari repo asalnya
-([mrfroglab/sampaimana](https://github.com/mrfroglab/sampaimana) dan
-[mrfroglab/api-sampaimana](https://github.com/mrfroglab/api-sampaimana)).
+## Kenapa Sampai Mana?
 
-## Menjalankan lokal
+Kasus publik sering ramai saat pertama diberitakan, tetapi perkembangannya tersebar di berbagai sumber. Pembaca perlu mencari ulang untuk memahami apa yang sudah terjadi dan apa yang masih berjalan.
 
-Prasyarat: Node.js dan pnpm. Salin berkas contoh environment di masing-masing
-folder (`api/.env.example`) menjadi `.env` dan isi nilainya, lalu:
+Sampai Mana menyusun informasi tersebut dalam satu linimasa. Setiap tahap dapat dilengkapi sumber, sementara riwayat perubahan dan mekanisme koreksi membantu pembaca menelusuri kembali informasi yang ditampilkan.
 
-```bash
-# API
-cd api && pnpm install && pnpm dev
+## Yang bisa dilakukan
 
-# Web (terminal terpisah)
-cd web && pnpm install && pnpm dev
+- **Menelusuri kasus.** Cari dan saring kasus, lalu lihat tahap, linimasa, pihak terkait, dan sumbernya.
+- **Memeriksa perkembangan.** Lihat status verifikasi sumber dan riwayat perubahan kasus.
+- **Berpartisipasi.** Ikuti kasus untuk mendapat notifikasi, kirim informasi pendukung, atau ajukan koreksi dan hak jawab.
+- **Memahami pola.** Lihat statistik durasi dan unduh data publik dalam format CSV atau JSON.
+- **Mengelola informasi.** Meja redaksi mendukung moderasi kontribusi, pengelolaan sumber, dan pembaruan tahapan.
+
+## Cara kerjanya
+
+```mermaid
+flowchart LR
+    A["Pembaca dan kontributor"] --> B["Web<br/>React Router"]
+    C["Redaksi"] --> B
+    B --> D["API<br/>Express + Prisma"]
+    D --> E[("PostgreSQL")]
+    D --> F["Sumber, revisi,<br/>dan notifikasi"]
 ```
 
-Detail perintah dan konfigurasi ada di README masing-masing folder.
+| Bagian | Teknologi | Peran |
+| --- | --- | --- |
+| [`web/`](web/) | React 19, React Router 7, TypeScript, Tailwind CSS 4 | Situs publik dan meja redaksi |
+| [`api/`](api/) | Node.js, Express 5, Prisma 6 | API, autentikasi, dan pengelolaan kasus |
+| Database | PostgreSQL 16 | Penyimpanan kasus, sumber, akun, dan riwayat |
+
+## Menjalankan di lokal
+
+Siapkan **Node.js 22 atau lebih baru**, **pnpm 10.18**, dan PostgreSQL. Contoh berikut memakai Docker untuk database lokal.
+
+```bash
+git clone https://github.com/januarsyah901/sampaimana.git
+cd sampaimana
+
+docker run -d --name sampaimana-devdb \
+  -e POSTGRES_USER=sm -e POSTGRES_PASSWORD=sm \
+  -e POSTGRES_DB=sampaimana -p 127.0.0.1:55432:5432 postgres:16-alpine
+```
+
+Jalankan API di terminal pertama:
+
+```bash
+cd api
+cp .env.example .env
+# Isi JWT_SECRET di .env dengan string acak minimal 32 karakter.
+# Gunakan: openssl rand -hex 32
+pnpm install
+pnpm migrate:deploy
+pnpm seed
+pnpm dev
+```
+
+Jalankan web di terminal kedua:
+
+```bash
+cd web
+pnpm install
+pnpm dev
+```
+
+Buka `http://localhost:5173`. Dokumentasi API tersedia di `http://localhost:5000/api/docs`. Seed bawaan menyiapkan kategori dasar. Untuk mengisi kasus demo dan membuat akun redaksi lokal, ikuti petunjuk di [README API](api/README.md).
+
+## Pengujian
+
+```bash
+# Dari folder api/
+pnpm test:unit
+
+# Dari folder web/
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+Tes integrasi API memerlukan database PostgreSQL terpisah. Lihat [README API](api/README.md) dan [README web](web/README.md) untuk konfigurasi dan perintah lainnya.
 
 ## Catatan data
 
-Data kasus yang tampil pada versi live saat ini masih berupa data demo/draf untuk
-keperluan pengembangan dan lomba, bukan data resmi dan bukan data real-time.
-Sampaimana tidak terintegrasi dengan SPPT-TI atau lembaga penegak hukum mana pun;
-posisinya melengkapi kanal resmi dengan membantu publik menemukan dan memahami
-perkembangan kasus sebelum/selain melacaknya lewat nomor perkara.
+Data kasus yang tampil pada versi live saat ini masih berupa **data demo atau draf** untuk pengembangan dan lomba. Data tersebut bukan data resmi dan bukan data real-time. Sampai Mana tidak terintegrasi dengan SPPT-TI atau lembaga penegak hukum mana pun. Periksa sumber yang tersedia dan kanal resmi sebelum mengambil keputusan berdasarkan informasi kasus.
+
+## Tim
+
+Dibuat oleh **Kurakuraninja**, Universitas Gadjah Mada, untuk **Techcomfest 2027**, kategori Web Application, subtema Smart Governance & Public Service.
+
+- Januarsyah Akbar
+- Naila Zidna Ilma
+- Muhammad Abel Abhinaya Riananto
+
+Riwayat `web/` dan `api/` berasal dari [repo web](https://github.com/mrfroglab/sampaimana) dan [repo API](https://github.com/mrfroglab/api-sampaimana).
