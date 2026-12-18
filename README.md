@@ -23,6 +23,23 @@
   <img src="docs/assets/alur-kasus.svg" alt="Ilustrasi alur kasus hukum dari pelaporan hingga putusan" width="860">
 </p>
 
+## Akses demo untuk juri
+
+Buka **[demo Sampai Mana](https://demo-sampaimana.hallojanu.me)** untuk mencoba fitur publik dan fitur yang memerlukan login. Demo menyediakan akses langsung melalui pilihan peran, sehingga **juri tidak perlu memasukkan email atau kata sandi**.
+
+1. Klik tombol **Mode Demo** di kanan bawah halaman.
+2. Pilih tab **Ganti Peran**, lalu pilih salah satu akun demo.
+3. Gunakan tab **Preview Fitur** untuk membuka contoh alur yang tersedia. Pilih peran lain kapan saja melalui panel yang sama.
+
+| Peran demo | Fitur yang dapat dicoba |
+| --- | --- |
+| **Redaksi Utama** | Akses meja redaksi, pengelolaan pengguna, kategori, moderasi, koreksi, dan log audit. |
+| **Editor Perkara** | Menambah dan menyunting kasus, memverifikasi sumber, serta memoderasi kontribusi dan koreksi. |
+| **Peninjau Independen** | Meninjau informasi di meja redaksi dengan akses baca saja. |
+| **Kontributor Publik** | Mengikuti kasus, melihat notifikasi, dan mengirim kontribusi. |
+
+Panel demo juga menyediakan opsi **Reset data**. Data pada lingkungan demo dapat berubah atau direset saat digunakan bersama; jangan masukkan data pribadi atau informasi sensitif. Situs utama tersedia terpisah di [sampaimana.hallojanu.me](https://sampaimana.hallojanu.me).
+
 ## Kenapa Sampai Mana?
 
 Kasus publik sering ramai saat pertama diberitakan, tetapi perkembangannya tersebar di berbagai sumber. Pembaca perlu mencari ulang untuk memahami apa yang sudah terjadi dan apa yang masih berjalan.
